@@ -1,0 +1,398 @@
+---
+title: "Untitled"
+author: "Zachary D'Urso"
+date: "4/12/2022"
+output:
+  word_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+```{r}
+library(readr)
+library(ggplot2)
+library(dplyr)
+library(rpart)
+```
+
+```{r}
+getwd()
+```
+
+
+```{r}
+resume <- read.csv("resume.csv")
+```
+
+```{r}
+glimpse(resume)
+```
+```{r}
+#received call back is qualitative response variable for this dataset
+```
+
+```{r}
+resume1<- resume %>%
+  select(received_callback, job_city, job_req_education, race, honors, years_experience, special_skills, years_college, employment_holes) %>% 
+  na.omit()
+glimpse(resume1)
+```
+
+```{r}
+set.seed(100)
+n<-nrow(resume1)
+test_idx<-sample.int(n, size=round(0.2*n))
+train<-resume1[-test_idx,]
+nrow(train)
+```
+
+```{r}
+test <- resume1[test_idx, ]
+nrow(test)
+```
+
+```{r}
+null_mod <- glm(received_callback~1, data=train, family=binomial)
+null_mod
+```
+
+```{r}
+table(train$received_callback)
+table(test$received_callback)
+```
+
+
+```{r}
+null_mod1 <- glm(received_callback~1, data=test, family=binomial)
+null_mod1
+```
+
+
+```{r}
+logreg <- glm(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, family = "binomial", data = resume1)
+summary(logreg)
+
+```
+```{r}
+table(resume1$received_callback)
+```
+```{r}
+dim(test)
+```
+```{r}
+glm.fit=glm(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, data=train, family=binomial)
+summary(glm.fit)
+glm.probs=predict(glm.fit, test, type="response")
+glm.pred=rep("0", 974)
+glm.pred[glm.probs>.07]="1"
+```
+```{r}
+table(glm.pred)
+```
+
+```{r}
+library(caret)
+
+t2<-data.frame(test, glm.pred)
+t2$pred<-as.factor(t2$glm.pred)
+t2$received_callback<-as.factor(t2$received_callback)
+confusionMatrix(t2$received_callback, t2$pred)
+```
+```{r}
+t2<-data.frame(train, glm.pred)
+t2$pred<-as.factor(t2$glm.pred)
+t2$received_callback<-as.factor(t2$received_callback)
+confusionMatrix(t2$received_callback, t2$pred)
+```
+
+
+```{r}
+form<-as.formula("received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes")
+fit = rpart(form, data=train, control=rpart.control(cp=0.045))
+printcp(fit)
+```
+```{r}
+library(rpart.plot)
+rpart.plot(fit, type=3, digits=2, fallen.leaves = T)
+```
+
+```{r}
+train$received_callback <- as.factor(train$received_callback)
+form<-as.formula("received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes")
+fit = rpart(form, data=train, control=rpart.control(cp=0.05))
+printcp(fit)
+```
+
+```{r}
+rpart.plot(fit, type = 3, digits = 2, fallen.leaves = T)
+```
+
+```{r}
+test$received_callback<-as.factor(test$received_callback)
+pred<-predict(fit, test, type = "class")
+t<-data.frame(test, pred)
+```
+
+```{r}
+t$received_callback<-as.factor(t$received_callback)
+confusionMatrix(t$received_callback, t$pred)
+```
+```{r}
+train$received_callback<-as.factor(train$received_callback)
+pred<-predict(fit, train, type = "class")
+t<-data.frame(train, pred)
+
+t$received_callback<-as.factor(t$received_callback)
+confusionMatrix(t$received_callback, t$pred)
+```
+
+```{r}
+library(randomForest)
+
+mod_forest<-randomForest(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, data=train, ntree = 200, mtry = 2)
+mod_forest
+```
+
+```{r}
+mod_forest<-randomForest(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, data=train, ntree = 200, mtry = 3)
+mod_forest
+```
+
+```{r}
+mod_forest<-randomForest(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, data=train, ntree = 500, mtry = 4)
+mod_forest
+```
+
+```{r}
+mod_forest<-randomForest(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, data=train, ntree = 500, mtry = 5)
+mod_forest
+```
+
+```{r}
+mod_forest<-randomForest(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, data=train, ntree = 500, mtry = 6)
+mod_forest
+```
+
+
+```{r}
+mod_forest<-randomForest(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes, data=test, ntree = 200, mtry = 2)
+mod_forest
+```
+
+```{r}
+library(class)
+library(dplyr)
+train_call<-train%>%select(years_experience, years_college)
+test_call<-test%>%select(years_experience, years_college)
+train_rec_callback<-train%>%select(received_callback)%>%.$received_callback
+```
+
+```{r}
+knn_pred<-knn(train_call, test_call, train_rec_callback, k=3)
+```
+
+```{r}
+test_rec_callback<-test %>% select(received_callback) %>% .$received_callback
+```
+
+```{r}
+table(knn_pred, test_rec_callback)
+```
+
+```{r}
+mean(knn_pred==test_rec_callback)
+```
+
+```{r}
+mean(knn_pred==train_rec_callback)
+```
+
+
+```{r}
+library(e1071)
+form <-as.formula(received_callback ~ job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes)
+mod_nb <- naiveBayes(form, data=train)
+pred <- predict(mod_nb, test, type = "class")
+t_nb<-data.frame(test,pred)
+
+library(caret)
+t_nb$received_callback<-as.factor(t_nb$received_callback)
+confusionMatrix(t_nb$received_callback, t_nb$pred)
+#Model is 87% accurate at predicting someone will receive a callback, 13% error rate.
+```
+```{r}
+pred <- predict(mod_nb, train, type = "class")
+t_nb<-data.frame(train,pred)
+
+
+t_nb$received_callback<-as.factor(t_nb$received_callback)
+confusionMatrix(t_nb$received_callback, t_nb$pred)
+```
+
+```{r}
+library(nnet)
+train$received_callbackK<-as.factor(train$received_callback)
+test$received_callbackK<-as.factor(test$received_callback)
+table(test$received_callbackK)
+```
+
+```{r}
+netmod<-nnet(received_callbackK~job_city + job_req_education + race + honors + years_experience + special_skills + employment_holes,data=train,size=5, maxit=200)
+```
+
+```{r}
+pred <- predict(netmod, test, type = "class")
+t_nn<-data.frame(test,pred)
+```
+
+```{r}
+t_nn$pred<-as.factor(t_nn$pred)
+confusionMatrix(t_nn$received_callbackK, t_nn$pred)
+```
+```{r}
+pred <- predict(netmod, train, type = "class")
+t_nn<-data.frame(train,pred)
+
+t_nn$pred<-as.factor(t_nn$pred)
+confusionMatrix(t_nn$received_callbackK, t_nn$pred)
+```
+
+
+```{r}
+library(readr)
+body_performance_data <- read.csv("bodyPerformance.csv")
+```
+
+```{r}
+library(dplyr)
+glimpse(body_performance_data)
+```
+```{r}
+boxplot(body_performance_data$body.fat_., body_performance_data$age)
+boxplot(body_performance_data$body.fat_., body_performance_data$height_cm) #yes
+boxplot(body_performance_data$body.fat_., body_performance_data$weight_kg) #yes
+boxplot(body_performance_data$body.fat_., body_performance_data$diastolic) #yes
+boxplot(body_performance_data$body.fat_., body_performance_data$systolic) #yes
+boxplot(body_performance_data$body.fat_., body_performance_data$gripForce)
+boxplot(body_performance_data$body.fat_., body_performance_data$sit.and.bend.forward_cm)
+boxplot(body_performance_data$body.fat_., body_performance_data$sit.ups.counts)
+boxplot(body_performance_data$body.fat_., body_performance_data$broad.jump_cm) #yes
+```
+
+```{r}
+bpd <- body_performance_data %>%
+  select(age, body.fat_., height_cm, weight_kg, diastolic, systolic, gripForce, sit.and.bend.forward_cm, sit.ups.counts, broad.jump_cm) %>% 
+  na.omit()
+glimpse(bpd)
+```
+
+```{r}
+bpd1 <- bpd%>% 
+  mutate("No" = body.fat_. <= 20)
+```
+```{r}
+bpd2 <- bpd1 %>% 
+  mutate("Yes" = body.fat_. > 20)
+```
+
+
+```{r}
+set.seed(100)
+n<-nrow(bpd2)
+test_idx<-sample.int(n, size=round(0.2*n))
+train<-bpd2[-test_idx,]
+nrow(train)
+```
+
+```{r}
+test <- bpd2[test_idx, ]
+nrow(test)
+```
+
+```{r}
+reg <- lm(body.fat_. ~ height_cm + weight_kg + diastolic + systolic + broad.jump_cm + age + gripForce + sit.ups.counts + sit.and.bend.forward_cm, data = train)
+summary(reg)
+```
+```{r}
+reg1 <- lm(body.fat_. ~ height_cm + weight_kg + diastolic + systolic + broad.jump_cm + age + gripForce + sit.ups.counts + sit.and.bend.forward_cm, data = test)
+summary(reg1)
+```
+
+
+```{r}
+dim(test)
+```
+
+
+```{r}
+glm.fit=glm(body.fat_. ~ height_cm + weight_kg + diastolic + systolic + broad.jump_cm + age + gripForce + sit.ups.counts + sit.and.bend.forward_cm, data = train)
+summary(glm.fit)
+glm.probs =predict(glm.fit ,test , type="response")
+glm.pred=rep ("No" , 2679)
+glm.pred[glm.probs > 20]="Yes"
+```
+
+```{r}
+table(glm.pred)
+```
+
+
+```{r}
+#t2<-data.frame(test, glm.pred)
+#t2$pred<-as.factor(t2$glm.pred)
+#t2$body.fat_.<-as.factor(t2$body.fat_.)
+#confusionMatrix(t2$body.fat_., t2$pred)
+```
+
+```{r}
+library(rpart)
+library(rpart.plot)
+library(partykit)
+```
+```{r}
+form1 <-as.formula("body.fat_. ~ height_cm + weight_kg + diastolic + systolic + broad.jump_cm + age + gripForce + sit.ups.counts + sit.and.bend.forward_cm")
+fit = rpart(form1, data = train , control = rpart.control(cp = 0.007))
+#printcp(fit)
+fit
+```
+
+```{r}
+rpart.plot(fit, type=3, digits=2, fallen.leaves = T) 
+```
+
+```{r}
+pred.tree<- predict(fit, test)
+t3<-data.frame(test, pred.tree)
+mean((t3$pred.tree - t3$body.fat_.)^2)
+```
+
+```{r}
+reg_tree <- lm(form1, data=train)
+summary(reg_tree) 
+```
+```{r}
+reg_tree <- lm(form1, data=test)
+summary(reg_tree)
+```
+
+
+```{r}
+library(randomForest)
+ran_forest<- randomForest(body.fat_. ~ height_cm + weight_kg + diastolic + systolic + broad.jump_cm + age + gripForce + sit.ups.counts + sit.and.bend.forward_cm, 
+data=train, ntree=100, mtry=3)
+ran_forest
+```
+```{r}
+ran_forest<- randomForest(body.fat_. ~ height_cm + weight_kg + diastolic + systolic + broad.jump_cm + age + gripForce + sit.ups.counts + sit.and.bend.forward_cm, 
+data=test, ntree=100, mtry=3)
+ran_forest
+```
+
