@@ -1,0 +1,98 @@
+---
+title: "Project"
+author: "Zachary D'Urso"
+date: "10/28/2021"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
+```{r}
+library(readr) # this library reads .csv files
+library(ggplot2) # library for graphing functions
+library(dplyr) # library for data wrangling
+```
+
+```{r}
+etfs <- read.csv("ETFs.csv") # this uses read_csv() to read in the file, and the assignment operator, <-, creates a new data frame called etfs from this data
+```
+
+
+
+```{r}
+# Zach
+# Do ETF's with a high price-to-earnings ratio typically yield higher returns than ETF's with a low price-to-earnings ratio?
+
+pter <- ggplot(data = pter1, aes(x = price_earnings_ratio, y = fund_yield)) + #create a scatterplot displaying a price to earnings ratio in relation to fund yield
+  geom_point(aes(color = price_earnings_ratio)) + #make the scatterplot colored by price to earnings ratio
+  geom_smooth(method = "lm", se = 0) + #add linear regression lines to the scatterplot and do not include a standard error
+  labs(title = "Relationship of Price-to-Earnings Ratio to Fund Yield", #add a title above the graph
+       subtitle = "for the historic ETF dataset", #create a subtitle below the title
+       x = "Price-to-Earnings Ratio", # add a label for x-axis
+       y = "Fund Yield",
+       caption = "[Source: ETF dataset]") # add a label for y-axis
+pter #display data frame
+
+pter1 <- etfs %>% #create a new data frame
+  filter(fund_yield < 10, price_earnings_ratio < 30) #display only funds that yield less than 10% and funds with price to earnings ratios less than 40, removing the majority of the outliers to better represent the data in the scatterplot
+```
+```{r}
+#i could revise this by zooming in farther to get a better look at the overall data and remove more outliers
+```
+
+
+```{r}
+# Zach
+# Over a one year period (Fund return 1 year), how many of the ETF's yielded a five percent or greater return in the last year?
+
+#1468 funds greater than 5% return
+#734.27% RETL
+#427.85% HIBL
+#306.94% FNGU
+#displays data for 1465 of the funds removing the outliers greater than 300% return
+
+five_percent_or_more_return <- etfs %>% #create new data frame
+  select(fund_symbol, fund_extended_name, fund_return_1year)%>% # display only these 3 columns
+  filter(fund_return_1year >= 5.0) # display the one year return of funds that are greater than or equal to 5% return
+five_percentormore_no_outliers <- five_percent_or_more_return %>% #create a new data frame without outliers
+  filter(fund_return_1year < 300) # display the one year return of funds that are less than 300% return
+
+ggplot(data = five_percentormore_no_outliers, aes(fund_return_1year)) + #create a histogram to display the one year fund return
+  geom_histogram(binwidth = 50, #make the graph a histogram with each bin 50 units wide
+                 boundary = 0, #make 0 the boundary between two bins
+                 color = "blue", #outline each bar in blue
+                 fill = "yellow") + #fill each bar with yellow
+  labs(title = "Fund Return 5% or Higher", #add a title above graph
+       subtitle = "After 1 Year", #add a subtitle below the title
+       caption = "[source: ETF dataset]", #add a caption below the graph
+       x = "Fund Return", #label the x-axis 
+       y = "Count") #label the y-axis
+```
+```{r}
+#i could revise this by removing more values that are significantly greater than the majority of the data values
+```
+
+
+
